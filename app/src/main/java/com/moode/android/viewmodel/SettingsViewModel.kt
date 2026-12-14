@@ -1,9 +1,11 @@
 package com.moode.android.viewmodel
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.moode.android.data.MoodeConnectionManager
+import com.moode.android.domain.VolumeKeyHandler
 import com.moode.android.domain.model.ConnectionState
 import com.moode.android.domain.model.Result
 import com.moode.android.domain.model.Settings
@@ -121,14 +123,25 @@ class SettingsViewModel @Inject constructor(
         }
     }
     
-    /**
-     * Sends a volume command to the server.
-     * @param isRepeat true when the key is held down; such calls are throttled
-     */
-    fun sendVolumeCommand(direction: VolumeDirection, isRepeat: Boolean = false) {
-        viewModelScope.launch {
-            connectionManager.sendVolumeCommand(direction, isRepeat)?.let(::reportError)
+    private val volumeKeyHandler = VolumeKeyHandler(
+        scope = viewModelScope,
+        now = SystemClock::elapsedRealtime,
+        onStep = { connectionManager.stepVolume(it, ::reportVolumeError) },
+        onRamp = { direction, points ->
+            connectionManager.rampVolume(direction, points, ::reportVolumeError)
         }
+    )
+    
+    fun onVolumeKeyPressed(direction: VolumeDirection) = volumeKeyHandler.onPressed(direction)
+    
+    fun onVolumeKeyReleased() = volumeKeyHandler.onReleased()
+    
+    /** To be called when the key events go elsewhere, as the release will not be received. */
+    fun cancelVolumeKey() = volumeKeyHandler.cancel()
+    
+    private fun reportVolumeError(exception: Exception) {
+        volumeKeyHandler.cancel()
+        _error.value = exception.message
     }
     
     private fun reportError(result: Result<Unit>) {

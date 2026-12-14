@@ -49,6 +49,9 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private var notificationPermissionRequested = false
 
+    // True between a volume key press handled here and its release
+    private var volumeKeyCaptured = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         observeBackgroundVolumeSetting()
@@ -143,8 +146,26 @@ class MainActivity : ComponentActivity() {
             return super.onKeyDown(keyCode, event)
         }
 
-        Log.i(TAG, "onKeyDown: volume $direction")
-        settingsViewModel.sendVolumeCommand(direction, isRepeat = (event?.repeatCount ?: 0) > 0)
+        settingsViewModel.onVolumeKeyPressed(direction)
+        volumeKeyCaptured = true
         return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        val isVolumeKey = keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_UP
+        if (!isVolumeKey || !volumeKeyCaptured) return super.onKeyUp(keyCode, event)
+
+        volumeKeyCaptured = false
+        settingsViewModel.onVolumeKeyReleased()
+        return true
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            volumeKeyCaptured = false
+            settingsViewModel.cancelVolumeKey()
+        }
     }
 }

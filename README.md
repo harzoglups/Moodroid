@@ -23,7 +23,7 @@ Internet → Raspberry Pi (Moode) → DAC → Amplifier → HiFi Speakers
   - Safe Browsing enabled for security (Android 8.0+)
   - WebView is kept alive when opening Settings and paused while the app is in the background
 * **Automatic mDNS resolution**: Enter `moode.local` and the app automatically discovers your Moode server on the network
-* Hardware volume button control (volume up/down buttons adjust Moode volume; holding a key repeats at a throttled rate, and the keys fall back to the phone volume while the server is unreachable)
+* Hardware volume button control (volume up/down buttons adjust Moode volume; holding a button changes it continuously, faster after 1.5 seconds, also with the screen off; and the keys fall back to the phone volume while the server is unreachable)
 * **Background volume control**: the volume buttons keep controlling Moode when the app is in the background, the screen is locked or the screen is off, and go back to other apps while they are open (see [Background volume control](#background-volume-control))
 * Connection status indicator in the top bar:
   - Green dot: Connected to Moode server

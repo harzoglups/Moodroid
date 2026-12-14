@@ -17,6 +17,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -24,6 +25,7 @@ import androidx.core.content.ContextCompat
 import com.moode.android.MainActivity
 import com.moode.android.R
 import com.moode.android.data.MoodeConnectionManager
+import com.moode.android.domain.VolumeKeyHandler
 import com.moode.android.domain.model.ConnectionState
 import com.moode.android.domain.model.VolumeDirection
 import dagger.hilt.android.AndroidEntryPoint
@@ -85,6 +87,13 @@ class VolumeControlService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val volumeTargets = Channel<Int>(Channel.CONFLATED)
     private val networkChanges = MutableStateFlow(0)
+
+    private val volumeKeyHandler = VolumeKeyHandler(
+        scope = scope,
+        now = SystemClock::elapsedRealtime,
+        onStep = { connectionManager.stepVolume(it) },
+        onRamp = { direction, points -> connectionManager.rampVolume(direction, points) }
+    )
 
     private lateinit var session: MediaSession
     private lateinit var volumeProvider: VolumeProvider
@@ -156,6 +165,7 @@ class VolumeControlService : Service() {
                 if (session.isActive != ownsKeys) {
                     Log.i(TAG, if (ownsKeys) "Taking the volume keys" else "Releasing the volume keys")
                     session.isActive = ownsKeys
+                    if (!ownsKeys) volumeKeyHandler.cancel()
                 }
                 // With the screen off, the CPU and Wi-Fi must stay up to react to a key press
                 updateLocks(ownsKeys && !screenOn)
@@ -225,22 +235,24 @@ class VolumeControlService : Service() {
     }
 
     private fun adjustVolume(direction: Int) {
-        // Other values are key releases (0) and mute actions
         val volumeDirection = when (direction) {
             AudioManager.ADJUST_RAISE -> VolumeDirection.UP
             AudioManager.ADJUST_LOWER -> VolumeDirection.DOWN
+            // Sent when the key is released
+            AudioManager.ADJUST_SAME -> return volumeKeyHandler.onReleased()
+            // Mute actions
             else -> return
         }
         // The other app may have been opened since the last poll
         if (foregroundAppMonitor.refresh()) {
+            volumeKeyHandler.cancel()
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             audioManager.adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI
             )
             return
         }
-        // Key repeats cannot be told apart from single presses here, so always throttle
-        scope.launch { connectionManager.sendVolumeCommand(volumeDirection, isRepeat = true) }
+        volumeKeyHandler.onPressed(volumeDirection)
     }
 
     @Suppress("DEPRECATION") // The low-latency replacement only works with the screen on

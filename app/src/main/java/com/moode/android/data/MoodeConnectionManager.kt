@@ -1,6 +1,5 @@
 package com.moode.android.data
 
-import android.os.SystemClock
 import android.util.Log
 import com.moode.android.di.ApplicationScope
 import com.moode.android.domain.model.ConnectionState
@@ -26,6 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 /**
  * Single source of truth for the connection to the Moode server.
@@ -41,7 +41,7 @@ class MoodeConnectionManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "MoodeConnectionManager"
-        private const val VOLUME_REPEAT_INTERVAL_MS = 200L
+        private const val MAX_PENDING_RAMP = 4
         private const val VOLUME_READ_BACK_DELAY_MS = 300L
     }
 
@@ -60,7 +60,8 @@ class MoodeConnectionManager @Inject constructor(
     private val _volume = MutableStateFlow<Int?>(null)
     val volume: StateFlow<Int?> = _volume.asStateFlow()
 
-    private var lastVolumeCommandAt = 0L
+    private var pendingVolumeChange = 0
+    private var volumeChangeJob: Job? = null
     private var volumeReadBackJob: Job? = null
 
     // NsdManager rejects concurrent resolutions on older Android versions
@@ -96,27 +97,46 @@ class MoodeConnectionManager @Inject constructor(
         testConnection(targetUrl() ?: return)
     }
 
-    /**
-     * Sends a relative volume command to the server.
-     * @param isRepeat true when the key may be held down; such calls are throttled
-     * @return null if nothing was sent
-     */
-    suspend fun sendVolumeCommand(
+    /** Changes the volume by one configured step. */
+    fun stepVolume(direction: VolumeDirection, onError: (Exception) -> Unit = {}) {
+        val step = settings.value?.volumeStep ?: return
+        changeVolume(direction, step, onError)
+    }
+
+    /** Changes the volume while a key is held; skipped if the server cannot keep up. */
+    fun rampVolume(direction: VolumeDirection, points: Int, onError: (Exception) -> Unit = {}) {
+        if (abs(pendingVolumeChange) < MAX_PENDING_RAMP) changeVolume(direction, points, onError)
+    }
+
+    /** Sends one request at a time, merging the changes requested in the meantime. */
+    private fun changeVolume(
         direction: VolumeDirection,
-        isRepeat: Boolean = false
-    ): Result<Unit>? {
+        points: Int,
+        onError: (Exception) -> Unit
+    ) {
+        pendingVolumeChange += if (direction == VolumeDirection.UP) points else -points
+        if (volumeChangeJob?.isActive == true) return
+        volumeChangeJob = scope.launch {
+            while (pendingVolumeChange != 0) {
+                val change = pendingVolumeChange
+                pendingVolumeChange = 0
+                val result = sendVolumeChange(change)
+                if (result is Result.Error) {
+                    // Do not replay these changes when the server comes back
+                    pendingVolumeChange = 0
+                    onError(result.exception)
+                }
+            }
+        }
+    }
+
+    private suspend fun sendVolumeChange(change: Int): Result<Unit>? {
         val url = targetUrl() ?: return null
-        val step = settings.value?.volumeStep ?: return null
-
-        val now = SystemClock.elapsedRealtime()
-        if (isRepeat && now - lastVolumeCommandAt < VOLUME_REPEAT_INTERVAL_MS) return null
-        lastVolumeCommandAt = now
-
-        val result = moodeRepository.sendVolumeCommand(url, direction, step)
+        val direction = if (change > 0) VolumeDirection.UP else VolumeDirection.DOWN
+        val result = moodeRepository.sendVolumeCommand(url, direction, abs(change))
         updateStatus(result)
         if (result is Result.Success) {
-            val delta = if (direction == VolumeDirection.UP) step else -step
-            _volume.value = _volume.value?.let { (it + delta).coerceIn(0, 100) }
+            _volume.value = _volume.value?.let { (it + change).coerceIn(0, 100) }
             readBackVolume()
         }
         return result

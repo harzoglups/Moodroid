@@ -219,7 +219,9 @@ User presses volume button
 App visible: MainActivity.onKeyDown() → ViewModel.sendVolumeCommand()
 Otherwise:   MediaSession → VolumeControlService
     ↓
-MoodeConnectionManager.sendVolumeCommand()
+VolumeKeyHandler (one step per press, then a ramp while held)
+    ↓
+MoodeConnectionManager.stepVolume() / rampVolume()
     ↓
 MoodeRepository
     ↓
@@ -244,6 +246,7 @@ UI updates connection indicator
 
 - **Ownership**: the session is active only if the server is connected and no other app is in the foreground. Deactivating it gives the keys back to Android.
 - **Foreground app**: `ForegroundAppMonitor` reads `UsageStatsManager` events every second while the screen is on, and not at all while it is off. The launcher, System UI and Moodroid itself do not count as other apps. The check is repeated on each key press to cover the polling delay.
+- **Held keys**: with the screen off, Android reports only the press and the release, no repeats. `VolumeKeyHandler` therefore runs its own ramp (10, then 20 points per second, whatever the configured step). As a lost release would raise the volume to its maximum, the ramp needs proof that the key is held (releases known to be reported, or recent repeats) and lasts 7 s at most.
 - **Reconnection**: when the server is lost, the service retries after 5 s, then less and less often (up to 60 s), and at once when the network changes.
 - **Locks**: a partial wake lock and a Wi-Fi lock are held only while the screen is off and the session is active.
 - **Lifecycle**: `MainActivity` starts or stops the service according to the setting each time it becomes visible. Swiping the app away or the notification "Stop" action stops it.
