@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">Zurück</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">Lautstärke im Hintergrund</string>
+    <string name="background_volume_description">Die Lautstärketasten steuern Moode auch im Hintergrund und bei ausgeschaltetem Bildschirm.</string>
+    <string name="background_volume_notification_text">Lautstärketasten steuern Moode, außer wenn eine andere App geöffnet ist</string>
+    <string name="background_volume_stop">Beenden</string>
+    <string name="usage_access_granted">Andere Apps erhalten die Lautstärketasten, solange sie geöffnet sind.</string>
+    <string name="usage_access_missing">Damit andere Apps die Lautstärketasten erhalten, solange sie geöffnet sind, erlauben Sie Moodroid den Zugriff auf Nutzungsdaten.</string>
+    <string name="usage_access_button">Nutzungsdatenzugriff erlauben</string>
 </resources>

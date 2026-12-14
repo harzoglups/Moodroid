@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">Indietro</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">Volume in background</string>
+    <string name="background_volume_description">I pulsanti del volume continuano a controllare Moode in background e a schermo spento.</string>
+    <string name="background_volume_notification_text">I pulsanti del volume controllano Moode, tranne quando è aperta un’altra app</string>
+    <string name="background_volume_stop">Interrompi</string>
+    <string name="usage_access_granted">Le altre app riottengono i pulsanti del volume mentre sono aperte.</string>
+    <string name="usage_access_missing">Per restituire i pulsanti del volume alle altre app mentre sono aperte, consenti a Moodroid l’accesso ai dati di utilizzo.</string>
+    <string name="usage_access_button">Consenti accesso</string>
 </resources>

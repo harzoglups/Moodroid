@@ -1,6 +1,10 @@
 package com.moode.android.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
+import android.provider.Settings
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,9 +54,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moode.android.BuildConfig
 import com.moode.android.R
+import com.moode.android.service.ForegroundAppMonitor
 import com.moode.android.viewmodel.SettingsViewModel
 
 @Composable
@@ -184,6 +191,61 @@ private fun normalizeUrl(url: String): String {
 }
 
 @Composable
+private fun BackgroundVolumeSection(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var hasUsageAccess by remember { mutableStateOf(ForegroundAppMonitor.hasUsageAccess(context)) }
+    // The access is granted in the system settings: check again when coming back
+    LifecycleResumeEffect(Unit) {
+        hasUsageAccess = ForegroundAppMonitor.hasUsageAccess(context)
+        onPauseOrDispose {}
+    }
+    
+    SettingsSection(title = stringResource(R.string.background_volume_title)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.background_volume_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 16.dp)
+            )
+            Switch(checked = enabled, onCheckedChange = onEnabledChange)
+        }
+        
+        if (enabled) {
+            Spacer(modifier = Modifier.size(12.dp))
+            Text(
+                text = stringResource(
+                    if (hasUsageAccess) R.string.usage_access_granted else R.string.usage_access_missing
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (hasUsageAccess) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+            if (!hasUsageAccess) {
+                Spacer(modifier = Modifier.size(8.dp))
+                Button(
+                    onClick = {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        } catch (e: ActivityNotFoundException) {
+                            Log.e("PreferenceScreen", "No usage access settings on this device", e)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.usage_access_button))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun PreferenceScreen(settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -268,6 +330,11 @@ fun PreferenceScreen(settingsViewModel: SettingsViewModel) {
                 }
             )
         }
+        
+        BackgroundVolumeSection(
+            enabled = settings.backgroundVolumeEnabled,
+            onEnabledChange = settingsViewModel::setBackgroundVolumeEnabled
+        )
         
         // URL History Section
         if (urlHistory.isNotEmpty()) {

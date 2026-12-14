@@ -24,7 +24,7 @@ Moodroid is built using **Clean Architecture** with clear separation between dom
 │      │                                                        │
 │  Android Device (Moodroid App)                               │
 │      - WebView displays Moode web interface                  │
-│      - Captures volume buttons                               │
+│      - Captures volume buttons (even in the background)      │
 │      - Sends control commands to Raspberry Pi                │
 │      - Does NOT play audio locally                           │
 │                                                               │
@@ -37,7 +37,7 @@ Moodroid is built using **Clean Architecture** with clear separation between dom
 
 ### WebView Lifecycle
 
-The app does not play audio itself, so it holds no wake lock:
+The app does not play audio itself, so the UI holds no wake lock (only the volume service does, see [Background Volume Control](#background-volume-control)):
 
 - **Persistence**: The WebView is owned by `MoodeWebViewHolder`, created in `MainScreen` above the navigation graph, so opening Settings and coming back does not reload the page
 - **Background**: The WebView is paused (`onPause` / `pauseTimers`) when the activity is paused, so the Moode web UI stops polling the server
@@ -68,8 +68,7 @@ The app does not play audio itself, so it holds no wake lock:
 │  │                    Use Cases                           │ │
 │  │  • GetSettingsUseCase                                  │ │
 │  │  • UpdateUrlUseCase                                    │ │
-│  │  • TestConnectionUseCase                               │ │
-│  │  • SendVolumeCommandUseCase                            │ │
+│  │  • UpdateBackgroundVolumeUseCase                       │ │
 │  │  • GetUrlHistoryUseCase / AddUrlToHistoryUseCase      │ │
 │  │  • UpdateVolumeStepUseCase / ClearUrlHistoryUseCase   │ │
 │  └────────────────────────────────────────────────────────┘ │
@@ -140,15 +139,14 @@ Each use case represents a single business operation:
 - `GetUrlHistoryUseCase`: Get URL history
 - `AddUrlToHistoryUseCase`: Add URL to history
 - `ClearUrlHistoryUseCase`: Clear URL history
-- `TestConnectionUseCase`: Test connection to Moode server
-- `SendVolumeCommandUseCase`: Send volume adjustment command
+- `UpdateBackgroundVolumeUseCase`: Enable or disable background volume control
 
 ##### Repository Interfaces (`domain/repository/`)
 - `SettingsRepository`: Settings persistence contract
 - `MoodeRepository`: Moode server interaction contract
 
 ##### Domain Models (`domain/model/`)
-- `Settings`: URL and volume step data class
+- `Settings`: URL, volume step and background volume data class
 - `ConnectionState`: Enum (UNKNOWN, CONNECTED, DISCONNECTED)
 - `Result<T>`: Sealed class (Success, Error, Loading)
 
@@ -168,6 +166,9 @@ Each use case represents a single business operation:
 - `SettingsRepositoryImpl`: Implements SettingsRepository using DataStore
 - `MoodeRepositoryImpl`: Implements MoodeRepository using OkHttp
 
+##### Connection Manager
+- `MoodeConnectionManager`: Singleton holding the resolved URL, connection state and server volume. It is shared by the ViewModel and `VolumeControlService`, which outlives the activity
+
 ##### Data Sources (`data/source/`)
 - **Local**: `SettingsLocalDataSource` - DataStore Preferences for settings
 - **Remote**: `MoodeRemoteDataSource` - OkHttp for HTTP requests
@@ -184,13 +185,13 @@ Each use case represents a single business operation:
 **Location**: `app/src/main/java/com/moode/android/di/`
 
 #### Modules:
-- `AppModule`: Provides application-level dependencies (Context, OkHttpClient)
+- `AppModule`: Provides application-level dependencies (Context, OkHttpClient, application CoroutineScope)
 - `RepositoryModule`: Binds repository interfaces to implementations
 
 #### Technology:
 - Uses **Hilt** for compile-time dependency injection
 - `@HiltAndroidApp` on Application class
-- `@AndroidEntryPoint` on Activity
+- `@AndroidEntryPoint` on Activity and Service
 - `@HiltViewModel` on ViewModels
 - `@Singleton` for app-scoped dependencies
 
@@ -215,11 +216,10 @@ Local Data Source (DataStore)
 ```
 User presses volume button
     ↓
-MainActivity.onKeyDown()
+App visible: MainActivity.onKeyDown() → ViewModel.sendVolumeCommand()
+Otherwise:   MediaSession → VolumeControlService
     ↓
-ViewModel.sendVolumeCommand()
-    ↓
-SendVolumeCommandUseCase
+MoodeConnectionManager.sendVolumeCommand()
     ↓
 MoodeRepository
     ↓
@@ -231,10 +231,22 @@ OkHttp HTTP request
     ↓
 Result<Unit> (Success/Error)
     ↓ updates
-ConnectionState in ViewModel
+ConnectionState in MoodeConnectionManager
     ↓ observed by
 UI updates connection indicator
 ```
+
+## Background Volume Control
+
+**Location**: `app/src/main/java/com/moode/android/service/`
+
+`VolumeControlService` is a foreground service (type `connectedDevice`) holding a `MediaSession` in remote playback mode, always reported as playing. While the session is active, Android routes the volume keys to its `VolumeProvider`, including with the screen off.
+
+- **Ownership**: the session is active only if the server is connected and no other app is in the foreground. Deactivating it gives the keys back to Android.
+- **Foreground app**: `ForegroundAppMonitor` reads `UsageStatsManager` events every second while the screen is on, and not at all while it is off. The launcher, System UI and Moodroid itself do not count as other apps. The check is repeated on each key press to cover the polling delay.
+- **Reconnection**: when the server is lost, the service retries after 5 s, then less and less often (up to 60 s), and at once when the network changes.
+- **Locks**: a partial wake lock and a Wi-Fi lock are held only while the screen is off and the session is active.
+- **Lifecycle**: `MainActivity` starts or stops the service according to the setting each time it becomes visible. Swiping the app away or the notification "Stop" action stops it.
 
 ## Key Design Patterns
 

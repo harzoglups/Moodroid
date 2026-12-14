@@ -24,6 +24,7 @@ Internet → Raspberry Pi (Moode) → DAC → Amplifier → HiFi Speakers
   - WebView is kept alive when opening Settings and paused while the app is in the background
 * **Automatic mDNS resolution**: Enter `moode.local` and the app automatically discovers your Moode server on the network
 * Hardware volume button control (volume up/down buttons adjust Moode volume; holding a key repeats at a throttled rate, and the keys fall back to the phone volume while the server is unreachable)
+* **Background volume control**: the volume buttons keep controlling Moode when the app is in the background, the screen is locked or the screen is off, and go back to other apps while they are open (see [Background volume control](#background-volume-control))
 * Connection status indicator in the top bar:
   - Green dot: Connected to Moode server
   - Red dot: Connection failed or lost
@@ -67,10 +68,14 @@ app/
 │   │   ├── local/           # Local data source (DataStore)
 │   │   └── remote/          # Remote data source (OkHttp, mDNS resolver)
 │   ├── MoodeRepositoryImpl  # Moode API implementation
+│   ├── MoodeConnectionManager # Shared connection state (UI and service)
 │   └── SettingsRepositoryImpl # Settings storage implementation
 ├── di/                       # Dependency injection (Hilt modules)
 │   ├── AppModule            # Application-level dependencies
 │   └── RepositoryModule     # Repository bindings
+├── service/                  # Background volume control
+│   ├── VolumeControlService # Foreground service with a remote MediaSession
+│   └── ForegroundAppMonitor # Detects the app in the foreground
 ├── ui/                       # Presentation layer (Jetpack Compose)
 │   ├── MainScreen           # Main navigation and top bar
 │   ├── WebViewContent       # Moode Audio WebView
@@ -161,6 +166,23 @@ Download Android Studio from [here](https://developer.android.com/studio)
 5. Navigate back to see your Moode Audio interface
 6. Use your device's hardware volume buttons to control Moode volume
 7. Check the connection status indicator (green = connected, red = disconnected)
+
+### Background volume control
+
+Once Moodroid has been opened, it shows a notification and handles the volume buttons as follows:
+
+| Situation | Volume buttons control |
+|-----------|------------------------|
+| Moodroid, home screen, lock screen or screen off | Moode |
+| Another app is open (music keeps playing on Moode) | Android / that app |
+| Moode server unreachable | Android |
+
+Setup and tips:
+- **Usage access**: Moodroid needs this special permission to know when another app is open. Grant it from Settings > Background volume control. Without it, Moode may keep the volume buttons while other apps are open. It is only used on the device, nothing is sent anywhere.
+- On recent Android versions, the permission may be greyed out for an APK installed outside the Play Store: open the Android app info of Moodroid, then ⋮ > "Allow restricted settings".
+- **Aggressive battery management** (Huawei, Xiaomi...): allow Moodroid to run in the background, otherwise the system may stop it. On Huawei: Battery > App launch > Moodroid > Manage manually.
+- With the screen off, Moodroid keeps the CPU and Wi-Fi awake to react to the buttons, which uses some battery.
+- To stop it, use "Stop" in the notification or swipe Moodroid away from the recent apps; it starts again the next time Moodroid is opened. To disable it for good, use the switch in Settings.
 
 ### Network Discovery
 

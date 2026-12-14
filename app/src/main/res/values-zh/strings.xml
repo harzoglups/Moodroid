@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">返回</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">后台音量控制</string>
+    <string name="background_volume_description">在后台和屏幕关闭时，音量按钮仍可控制 Moode。</string>
+    <string name="background_volume_notification_text">音量按钮控制 Moode，打开其他应用时除外</string>
+    <string name="background_volume_stop">停止</string>
+    <string name="usage_access_granted">其他应用打开时会重新获得音量按钮。</string>
+    <string name="usage_access_missing">要在其他应用打开时将音量按钮交还给它们，请允许 Moodroid 访问使用情况。</string>
+    <string name="usage_access_button">允许访问使用情况</string>
 </resources>

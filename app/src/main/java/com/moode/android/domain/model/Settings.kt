@@ -5,5 +5,7 @@ package com.moode.android.domain.model
  */
 data class Settings(
     val url: String,
-    val volumeStep: Int
+    val volumeStep: Int,
+    /** Keep handling the hardware volume keys when the app is in the background. */
+    val backgroundVolumeEnabled: Boolean = true
 )

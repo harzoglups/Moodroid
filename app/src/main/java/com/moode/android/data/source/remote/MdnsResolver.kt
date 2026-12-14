@@ -59,6 +59,9 @@ class MdnsResolver @Inject constructor(
                 }
                 
                 val discoveryListener = object : NsdManager.DiscoveryListener {
+                    // Stopping the discovery twice throws, and several services may match
+                    private var serviceMatched = false
+
                     override fun onDiscoveryStarted(serviceType: String?) {
                         Log.d(TAG, "mDNS discovery started for $serviceType")
                     }
@@ -69,7 +72,8 @@ class MdnsResolver @Inject constructor(
                         // e.g., "moOde audio player: Moode-2" contains "moode"
                         val serviceNameLower = serviceInfo?.serviceName?.lowercase()
                         val targetNameLower = serviceName.lowercase()
-                        if (serviceNameLower?.contains(targetNameLower) == true) {
+                        if (!serviceMatched && serviceNameLower?.contains(targetNameLower) == true) {
+                            serviceMatched = true
                             Log.i(TAG, "Found matching service: ${serviceInfo.serviceName}, resolving...")
                             nsdManager.stopServiceDiscovery(this)
                             nsdManager.resolveService(serviceInfo, resolveListener)

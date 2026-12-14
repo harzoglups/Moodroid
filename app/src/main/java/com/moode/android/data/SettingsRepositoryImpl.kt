@@ -19,9 +19,10 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getSettings(): Flow<Settings> {
         return combine(
             settingsLocalDataSource.getUrl(),
-            settingsLocalDataSource.getVolumeStep()
-        ) { url, volumeStep ->
-            Settings(url = url, volumeStep = volumeStep)
+            settingsLocalDataSource.getVolumeStep(),
+            settingsLocalDataSource.getBackgroundVolumeEnabled()
+        ) { url, volumeStep, backgroundVolumeEnabled ->
+            Settings(url, volumeStep, backgroundVolumeEnabled)
         }
     }
     
@@ -31,6 +32,10 @@ class SettingsRepositoryImpl @Inject constructor(
     
     override suspend fun setVolumeStep(volumeStep: Int) {
         settingsLocalDataSource.setVolumeStep(volumeStep)
+    }
+    
+    override suspend fun setBackgroundVolumeEnabled(enabled: Boolean) {
+        settingsLocalDataSource.setBackgroundVolumeEnabled(enabled)
     }
     
     override fun getUrlHistory(): Flow<List<String>> {

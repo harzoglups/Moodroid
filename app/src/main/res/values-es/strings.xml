@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">Atrás</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">Volumen en segundo plano</string>
+    <string name="background_volume_description">Los botones de volumen siguen controlando Moode en segundo plano y con la pantalla apagada.</string>
+    <string name="background_volume_notification_text">Los botones de volumen controlan Moode, salvo cuando hay otra aplicación abierta</string>
+    <string name="background_volume_stop">Detener</string>
+    <string name="usage_access_granted">Las demás aplicaciones recuperan los botones de volumen mientras están abiertas.</string>
+    <string name="usage_access_missing">Para devolver los botones de volumen a las demás aplicaciones mientras están abiertas, permite a Moodroid el acceso a los datos de uso.</string>
+    <string name="usage_access_button">Permitir acceso de uso</string>
 </resources>

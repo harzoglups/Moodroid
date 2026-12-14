@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">رجوع</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">التحكم بالصوت في الخلفية</string>
+    <string name="background_volume_description">تستمر أزرار الصوت في التحكم في Moode في الخلفية وعند إطفاء الشاشة.</string>
+    <string name="background_volume_notification_text">تتحكم أزرار الصوت في Moode، إلا عند فتح تطبيق آخر</string>
+    <string name="background_volume_stop">إيقاف</string>
+    <string name="usage_access_granted">تستعيد التطبيقات الأخرى أزرار الصوت أثناء فتحها.</string>
+    <string name="usage_access_missing">لإعادة أزرار الصوت إلى التطبيقات الأخرى أثناء فتحها، اسمح لتطبيق Moodroid بالوصول إلى بيانات الاستخدام.</string>
+    <string name="usage_access_button">السماح بالوصول</string>
 </resources>

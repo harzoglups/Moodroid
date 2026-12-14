@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">Назад</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">Громкость в фоновом режиме</string>
+    <string name="background_volume_description">Кнопки громкости управляют Moode в фоновом режиме и при выключенном экране.</string>
+    <string name="background_volume_notification_text">Кнопки громкости управляют Moode, если не открыто другое приложение</string>
+    <string name="background_volume_stop">Остановить</string>
+    <string name="usage_access_granted">Другие приложения получают кнопки громкости, пока они открыты.</string>
+    <string name="usage_access_missing">Чтобы другие приложения получали кнопки громкости, пока они открыты, разрешите Moodroid доступ к истории использования.</string>
+    <string name="usage_access_button">Разрешить доступ</string>
 </resources>

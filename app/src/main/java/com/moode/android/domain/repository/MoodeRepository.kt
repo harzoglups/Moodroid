@@ -9,5 +9,8 @@ import com.moode.android.domain.model.VolumeDirection
 interface MoodeRepository {
     suspend fun testConnection(url: String): Result<Unit>
     suspend fun sendVolumeCommand(url: String, direction: VolumeDirection, step: Int): Result<Unit>
+    suspend fun setVolume(url: String, level: Int): Result<Unit>
+    /** Current volume (0-100), or an error if the server does not report it. */
+    suspend fun getVolume(url: String): Result<Int>
     suspend fun resolveUrl(url: String): String
 }

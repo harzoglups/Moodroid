@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">वापस</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">बैकग्राउंड वॉल्यूम नियंत्रण</string>
+    <string name="background_volume_description">बैकग्राउंड में और स्क्रीन बंद होने पर भी वॉल्यूम बटन Moode को नियंत्रित करते हैं।</string>
+    <string name="background_volume_notification_text">वॉल्यूम बटन Moode को नियंत्रित करते हैं, सिवाय जब कोई दूसरा ऐप खुला हो</string>
+    <string name="background_volume_stop">रोकें</string>
+    <string name="usage_access_granted">दूसरे ऐप खुले रहने पर वॉल्यूम बटन उन्हें वापस मिल जाते हैं।</string>
+    <string name="usage_access_missing">दूसरे ऐप खुले रहने पर वॉल्यूम बटन उन्हें वापस देने के लिए, Moodroid को उपयोग डेटा के एक्सेस की अनुमति दें।</string>
+    <string name="usage_access_button">एक्सेस की अनुमति दें</string>
 </resources>

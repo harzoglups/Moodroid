@@ -98,7 +98,7 @@ This document tracks potential improvements and features for the Moodroid applic
 - **Current**: No integration with system media controls
 - **Issue**: Cannot control playback from notification/lock screen
 - **Improvement**: Integrate MediaSession API for system-wide controls
-- **Status**: Pending
+- **Status**: Partial - Volume keys are handled in the background through a MediaSession; playback controls are still pending
 
 ### 12. Android Widget
 **Priority: Low**
@@ -139,6 +139,7 @@ The Moodroid application is feature-complete with all high-priority improvements
 - ✅ WebView Performance Optimization (hardware acceleration, intelligent caching, Safe Browsing)
 - ✅ URL Favorites/History (modern Material3 Settings UI with history dropdown and about section)
 - ✅ Landscape Orientation Optimization (adaptive FAB positioning, compact TopAppBar, reduced spacing)
+- ✅ Background Volume Control (foreground service, keys shared with the app in the foreground)
 - ✅ Clean Architecture Refactor (Hilt DI, StateFlow, Repository pattern, Use Cases, proper layer separation)
 
 ## ❌ Cancelled Features (3)

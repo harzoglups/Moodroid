@@ -3,6 +3,7 @@ package com.moode.android.data.source.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -29,6 +30,7 @@ class SettingsLocalDataSource @Inject constructor(
 ) {
     private val urlPreferenceKey = stringPreferencesKey("url_preference")
     private val volumeStepPreferenceKey = intPreferencesKey("volume_step")
+    private val backgroundVolumePreferenceKey = booleanPreferencesKey("background_volume")
     // Legacy unordered history (read-only fallback) and its ordered replacement
     private val urlHistoryPreferenceKey = stringSetPreferencesKey("url_history")
     private val urlHistoryMruPreferenceKey = stringPreferencesKey("url_history_mru")
@@ -39,6 +41,10 @@ class SettingsLocalDataSource @Inject constructor(
 
     fun getVolumeStep(): Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[volumeStepPreferenceKey] ?: context.getString(R.string.volume_step).toInt()
+    }
+
+    fun getBackgroundVolumeEnabled(): Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[backgroundVolumePreferenceKey] ?: true
     }
 
     /** URL history, most recently used first. */
@@ -67,6 +73,12 @@ class SettingsLocalDataSource @Inject constructor(
     suspend fun setVolumeStep(volumeStep: Int) {
         context.dataStore.edit { preferences ->
             preferences[volumeStepPreferenceKey] = volumeStep
+        }
+    }
+
+    suspend fun setBackgroundVolumeEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[backgroundVolumePreferenceKey] = enabled
         }
     }
 

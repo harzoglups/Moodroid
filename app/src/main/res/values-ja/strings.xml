@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">戻る</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">バックグラウンド音量操作</string>
+    <string name="background_volume_description">バックグラウンドや画面オフ時も音量ボタンで Moode を操作します。</string>
+    <string name="background_volume_notification_text">他のアプリを開いている間を除き、音量ボタンで Moode を操作します</string>
+    <string name="background_volume_stop">停止</string>
+    <string name="usage_access_granted">他のアプリを開いている間、音量ボタンはそのアプリに戻ります。</string>
+    <string name="usage_access_missing">他のアプリを開いている間に音量ボタンをそのアプリに戻すには、Moodroid に使用状況へのアクセスを許可してください。</string>
+    <string name="usage_access_button">使用状況へのアクセスを許可</string>
 </resources>

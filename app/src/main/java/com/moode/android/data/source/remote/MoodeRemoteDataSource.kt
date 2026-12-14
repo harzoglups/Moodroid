@@ -83,7 +83,8 @@ class MoodeRemoteDataSource @Inject constructor(
         }
     }
     
-    suspend fun sendCommand(url: String): Result<Unit> = withContext(Dispatchers.IO) {
+    /** Sends a command and returns the response body. */
+    suspend fun sendCommand(url: String): Result<String> = withContext(Dispatchers.IO) {
         return@withContext try {
             Log.i(TAG, "Sending command to: $url")
             val request = Request.Builder()
@@ -93,7 +94,7 @@ class MoodeRemoteDataSource @Inject constructor(
             okHttpClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
                     Log.i(TAG, "Command sent successfully: ${response.code}")
-                    Result.Success(Unit)
+                    Result.Success(response.body?.string().orEmpty())
                 } else {
                     Log.e(TAG, "Command failed: ${response.code}")
                     Result.Error(IOException("Server returned error: ${response.code}"))

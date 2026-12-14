@@ -10,6 +10,7 @@ interface SettingsRepository {
     fun getSettings(): Flow<Settings>
     suspend fun setUrl(url: String)
     suspend fun setVolumeStep(volumeStep: Int)
+    suspend fun setBackgroundVolumeEnabled(enabled: Boolean)
     fun getUrlHistory(): Flow<List<String>>
     suspend fun addUrlToHistory(url: String)
     suspend fun clearUrlHistory()

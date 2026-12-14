@@ -49,4 +49,13 @@
     
     <!-- Navigation -->
     <string name="back_button">Back</string>
+    
+    <!-- Background volume -->
+    <string name="background_volume_title">Background volume control</string>
+    <string name="background_volume_description">Volume buttons keep controlling Moode in the background and with the screen off.</string>
+    <string name="background_volume_notification_text">Volume buttons control Moode, except while another app is open</string>
+    <string name="background_volume_stop">Stop</string>
+    <string name="usage_access_granted">Other apps get the volume buttons back while they are open.</string>
+    <string name="usage_access_missing">To give the volume buttons back to other apps while they are open, allow usage access for Moodroid.</string>
+    <string name="usage_access_button">Allow usage access</string>
 </resources>
